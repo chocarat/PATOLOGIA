@@ -40,7 +40,7 @@ const FONTS=['Arial','Calibri','Cambria','Times New Roman','Verdana','Tahoma','G
 const FMT0={font:'Arial',size:10,porFila:2,alto:9.5,subcarpeta:false};
 let DIR=null;
 const hasDir=typeof window.showDirectoryPicker==='function';
-const VERSION='0.4',FECHA_V='11/12/2026',AUTOR='Javier Peña Alcalde',VERDE='#8c3a4a';
+const VERSION='1.0',FECHA_V='11/12/2026',AUTOR='Javier Peña Alcalde',VERDE='#8c3a4a';
 const TITULO='REGISTRO DE DAÑOS Y PATOLOGÍAS';
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const DEF='Por defecto';
@@ -82,7 +82,7 @@ const esDH=e=>/divisi/i.test(e.tipoInf||'');
 const target=t=>t==='k'?FI():t==='s'?S.studio:t==='t'?S.studio.tec:t==='f'?S.fmt:t==='n'?INS():t==='h'?H():C();
 function getF(ref){if(ref.startsWith('f:'))return C().fichas.find(f=>f.id===ref.slice(2)).fotos;if(ref.startsWith('h:'))return C().huecos.find(h=>h.id===ref.slice(2)).fotos;const n=INS();return n[ref]=n[ref]||[]}
 const FT=()=>getF(curRef);
-function normE(e){e.docs=e.docs||[];e.fichas=e.fichas||[];e.fichas.forEach(f=>{f.fotos=f.fotos||[]});e.logos=e.logos||[];e.fachadas=e.fachadas||[];e.huecos=e.huecos||[];e.huecos.forEach(h=>{h.fotos=h.fotos||[]})}
+function normE(e){e.diasExtra=e.diasExtra||[];e.docs=e.docs||[];e.fichas=e.fichas||[];e.fichas.forEach(f=>{f.fotos=f.fotos||[]});e.logos=e.logos||[];e.fachadas=e.fachadas||[];e.huecos=e.huecos||[];e.huecos.forEach(h=>{h.fotos=h.fotos||[]})}
 function norm(){S.fmt=Object.assign({},FMT0,S.fmt||{});S.studio=S.studio||{};S.studio.tec=S.studio.tec||{};S.cees=S.cees||[];S.cees.forEach(normE)}
 function go(name,id,hid){view={name,id,hid};render();scrollTo(0,0)}
 function render(){
@@ -132,6 +132,12 @@ const sl=(k,l,opts,t,x={})=>{const e=target(t),v=e[k]||(x.def||'');return `<div>
 const btnFile=(txt,extra,fn)=>`<label style="display:inline-block;background:#e3e8ef;color:${VERDE};padding:11px 14px;border-radius:8px;margin-top:6px">${txt}<input type="file" accept="image/*" ${extra} hidden onchange="${fn}"></label>`;
 function planoUI(){const e=C(),im=e.plano;return `<div style="margin:8px 0">${im?`<img src="${im.data}" style="max-width:100%;max-height:220px;display:block;margin:6px 0;border-radius:6px"><input type="text" data-t="o" data-k="planoPie" value="${esc(e.planoPie)}" placeholder="Pie de imagen"><button class="red" onclick="delImg('plano')">✕ Quitar</button>`:''}<div>${btnFile('🖼 '+(im?'Cambiar plano':'Añadir plano'),'',"setImg('plano',this)")}</div></div>`}
 function fachadasUI(){const e=C();return `<div>${e.fachadas.map((im,i)=>`<div class="ph"><img src="${im.data}"><div class="f"><input type="text" value="${esc(im.pie)}" placeholder="${esc(capFoto({},i))}" oninput="C().fachadas[${i}].pie=this.value;save()"><button class="sec" onclick="moveFach(${i},-1)">↑</button><button class="sec" onclick="moveFach(${i},1)">↓</button><button class="red" onclick="delFach(${i})">✕</button></div></div>`).join('')}<div>${btnFile('📷 Hacer foto','capture="environment"',"addFach(this)")}${btnFile('🖼 Galería','multiple',"addFach(this)")}</div><p class="mut">La primera foto es la fachada principal.</p></div>`}
+function visitDays(e){return [...new Set([...(e.fichas||[]).map(f=>f.fecha),...(e.diasExtra||[])].filter(Boolean))].sort()}
+function diasUI(){const e=C(),aut=new Set((e.fichas||[]).map(f=>f.fecha)),ds=visitDays(e);
+  return (ds.length?ds.map(x=>`<div class="card" style="padding:8px"><b>${fmtF(x)}</b> <span class="mut">${aut.has(x)?'· con fichas':'· añadido a mano'}</span>${(e.diasExtra||[]).includes(x)?`<button class="red" onclick="delDia('${x}')">✕</button>`:''}</div>`).join(''):'<p class="mut">Aún no hay días. Se rellenan solos con la fecha de las fichas.</p>')
+  +`<label>Añadir otro día (sin fichas)</label><input type="date" id="diaNew"><button onclick="addDia()">+ Añadir día</button>`}
+function addDia(){const v=document.getElementById('diaNew').value,e=C();if(!v)return;if(!e.diasExtra.includes(v))e.diasExtra.push(v);save();render()}
+function delDia(v){const e=C();e.diasExtra=e.diasExtra.filter(x=>x!==v);save();render()}
 const DOCP=['Facturas','Boletines','Informes previos','DNI / NIF','Escritura','Nota simple','Contratos','Actas','Requerimientos','Licencias','Libro del edificio','Proyecto técnico','Certificado final de obra','Presupuestos','Póliza de seguro'];
 function docsUI(){const e=C(),ya=new Set(e.docs.map(x=>x.nombre.toLowerCase()));
   return (e.docs.length?e.docs.map((x,i)=>`<div class="card" style="padding:8px"><b>${esc(x.nombre)}</b>
@@ -156,6 +162,7 @@ function vCEE(){const e=C();
   ${fl('refCat','Referencia catastral')}
   </div>
   <div class="card"><h3>Objeto de la inspección</h3><textarea id="objeto" style="min-height:110px" data-t="o" data-k="objeto" placeholder="Motivo, encargo, antecedentes…">${esc(e.objeto)}</textarea><button class="sec" onclick="dictar('objeto')">🎤 Dictar</button></div>
+  <div class="card"><h3>Días de visita</h3><p class="mut">Se rellenan automáticamente con la fecha de las fichas.</p>${diasUI()}</div>
   <div class="card"><h3>Documentación</h3><p class="mut">Marca si el documento está solicitado y/o aportado. Aparece en la hoja resumen del Word.</p>${docsUI()}</div>
   <div class="card"><h3>Plano de situación</h3>${planoUI()}</div>
   <div class="card"><h3>Fotografías</h3>${fachadasUI()}</div>
@@ -313,7 +320,7 @@ async function generar0(e,dirOk){
   const kids=[];const c1=2700;
   const kvRows=(ps,keep)=>table(ps.map(([k,v,j],ix)=>{const kn=keep&&(keep==='all'||ix<ps.length-1);return row([cell(pp(k,{b:true,c:fc,after:0,kn}),c1,{fill}),cell(pp(v,{after:0,al:j?AL.JUSTIFIED:undefined,kn}),W-c1)])}),[c1,W-c1]);
   const kv=(titulo,pairs)=>{const ps=pairs.filter(p=>p[1]!==undefined&&p[1]!==null&&String(p[1]).trim()!=='');if(!ps.length)return;kids.push(title(titulo));kids.push(kvRows(ps))};
-  const cab=[['Nº DE EXPEDIENTE',e.nombre],['TIPO DE INFORME',e.tipoInf],['SOLICITANTE',e.titular]].filter(p=>p[1]);
+  const cab=[['Nº DE EXPEDIENTE',e.nombre],['TIPO DE INFORME',e.tipoInf],['SOLICITANTE',e.titular],['DÍAS DE VISITA',visitDays(e).map(fmtF).join(', ')]].filter(p=>p[1]);
   if(cab.length)kids.push(table(cab.map(([k,v])=>row([cell(pp(k,{b:true,c:fc,after:0}),c1,{fill}),cell(pp(v,{b:true,after:0}),W-c1)])),[c1,W-c1]));
   kv('DATOS DEL SOLICITANTE',[['Nombre / razón social',e.titular],['CIF/NIF',e.nif],['Dirección',dirPet(e)],['Teléfono',e.ttel],['Email',e.temail]]);
   kv('INMUEBLE OBJETO DE LA INSPECCIÓN',[['Dirección',dirLarga(e)],['Referencia catastral',e.refCat]]);
