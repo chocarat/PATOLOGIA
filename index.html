@@ -40,7 +40,7 @@ const FONTS=['Arial','Calibri','Cambria','Times New Roman','Verdana','Tahoma','G
 const FMT0={font:'Arial',size:10,porFila:2,alto:9.5,subcarpeta:false};
 let DIR=null;
 const hasDir=typeof window.showDirectoryPicker==='function';
-const VERSION='1.1',FECHA_V='12/12/2026',AUTOR='Javier Peña Alcalde',VERDE='#8c3a4a';
+const VERSION='1.2',FECHA_V='12/12/2026',AUTOR='Javier Peña Alcalde',VERDE='#8c3a4a';
 const TITULO='REGISTRO DE DAÑOS Y PATOLOGÍAS';
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const DEF='Por defecto';
@@ -87,7 +87,7 @@ const nrm=t=>String(t||'').trim().toLowerCase().normalize('NFD').replace(/[\u030
 const tiposAll=()=>[...L.familia,...S.tipos.filter(t=>!L.familia.some(x=>nrm(x)===nrm(t)))];
 function canonTipo(el){let v=el.value.trim().replace(/\s+/g,' ');if(!v)return;const m=tiposAll().find(x=>nrm(x)===nrm(v));if(m)v=m;else{v=v.charAt(0).toUpperCase()+v.slice(1);S.tipos.push(v)}el.value=v;FI().tipologia=v;save()}
 function delTipo(i){if(confirm('¿Quitar esta tipología de las sugerencias? Las fichas que ya la usan no cambian.')){S.tipos.splice(i,1);save();render()}}
-function norm(){S.tipos=S.tipos||[];S.fmt=Object.assign({},FMT0,S.fmt||{});S.studio=S.studio||{};if(S.studio.corr==null)S.studio.corr=DEFCORR;S.studio.tec=S.studio.tec||{};S.cees=S.cees||[];S.cees.forEach(normE)}
+function norm(){S.tipos=S.tipos||[];S.fmt=Object.assign({},FMT0,S.fmt||{});S.studio=S.studio||{};if(S.studio.corr==null)S.studio.corr=DEFCORR;if(S.studio.nota==null)S.studio.nota=DEFNOTA;S.studio.tec=S.studio.tec||{};S.cees=S.cees||[];S.cees.forEach(normE)}
 function go(name,id,hid){view={name,id,hid};render();scrollTo(0,0)}
 function render(){
   $('#app').innerHTML=tabsHtml()+({home:vHome,cee:vCEE,fichas:vFichas,ficha:vFicha,ajustes:vAjustes,acerca:vAcerca})[view.name]();
@@ -226,6 +226,7 @@ function editFoto(i){
 }
 function restFoto(i){const f=FT()[i];if(f.orig&&confirm('¿Volver a la foto original sin marcas?')){f.data=f.orig;delete f.orig;save();render()}}
 
+const DEFNOTA='Las observaciones recogidas en estas fichas, así como la gradación de gravedad y la causa probable indicadas, se formulan con carácter de predictamen, a partir de la inspección visual realizada y sin ensayos ni catas. No constituyen un dictamen pericial ni una valoración definitiva, y deberán ser analizadas, contrastadas y, en su caso, completadas en el informe o dictamen que corresponda.';
 const DEFCORR=`sotano = sótano
 sotanos = sótanos
 acento diferencial = asiento diferencial
@@ -237,7 +238,7 @@ instalacion = instalación
 ventilacion = ventilación
 corrosion = corrosión
 degradacion = degradación`;
-function corrige(t){t=String(t||'');const src=(S.studio&&S.studio.corr!=null)?S.studio.corr:DEFCORR;
+function corrige(t){t=String(t||'').replace(/[ \t]{2,}/g,' ');const src=(S.studio&&S.studio.corr!=null)?S.studio.corr:DEFCORR;
   src.split('\n').forEach(l=>{const i=l.indexOf('=');if(i<1)return;const a=l.slice(0,i).trim(),b=l.slice(i+1).trim();if(!a||!b)return;
     try{t=t.replace(new RegExp('(?<![\\p{L}\\d])'+a.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g,'\\s+')+'(?![\\p{L}\\d])','giu'),m=>m[0]!==m[0].toLowerCase()?b.charAt(0).toUpperCase()+b.slice(1):b)}catch(e){}});return t}
 function cap(t){return String(t||'').replace(/(^\s*|[.!?]\s+|\n\s*)([a-záéíóúüñ])/g,(m,a,b)=>a+b.toUpperCase())}
@@ -247,6 +248,7 @@ function dictar(id){const R=window.SpeechRecognition||window.webkitSpeechRecogni
 function vAjustes(){const s=S.studio,t=s.tec,f=S.fmt;
   const ft=(k,l,ph)=>`<label>${l}</label><input type="text" data-t="t" data-k="${k}" value="${esc(t[k])}" ${ph?`placeholder="${esc(ph)}"`:''}>`;
   return `${S.tipos.length?`<div class="card"><h3>Tipologías propias</h3><p class="mut">Las que has escrito en las fichas. Se ofrecen como sugerencia en todos los informes.</p>${S.tipos.map((t,i)=>`<div class="card" style="padding:8px"><b>${esc(t)}</b><button class="red" onclick="delTipo(${i})">✕ Quitar</button></div>`).join('')}</div>`:''}
+  <div class="card"><h3>Nota sobre el predictamen</h3><p class="mut">Texto que sale antes del índice de fichas. Déjalo vacío para no incluirlo.</p><textarea style="min-height:130px" data-t="s" data-k="nota">${esc(s.nota!=null?s.nota:DEFNOTA)}</textarea></div>
   <div class="card"><h3>Correcciones de dictado</h3><p class="mut">Una por línea, «error = correcto». Se aplican al dictar y al generar el Word, respetando mayúsculas.</p><textarea style="min-height:150px" data-t="s" data-k="corr">${esc(s.corr!=null?s.corr:DEFCORR)}</textarea></div>
   <div class="card"><h3>Estudio</h3><label>Nombre (pie de página)</label><input type="text" data-t="s" data-k="nombre" value="${esc(s.nombre)}">
   <label>Líneas de contacto (dirección, teléfono, email…; van en el pie)</label><textarea data-t="s" data-k="lineas">${esc(s.lineas)}</textarea>
@@ -367,7 +369,7 @@ async function generar0(e,dirOk){
     if(e.planoPie)kids.push(...pp(e.planoPie,{s:sz-2,al:AL.CENTER}))}
   const fo=e.fachadas||[];
   if(fo.length){kids.push(title('FOTOGRAFÍAS'));kids.push(grid(fo,(im,i)=>corrige(capFoto(im,i))))}
-  const fichas=e.fichas||[];
+  const fx=s=>corrige(s).replace(/\s*\.\s*$/,'').trim();const fichas=(e.fichas||[]).map(f=>Object.assign({},f,{localizacion:fx(f.localizacion),situacion:fx(f.situacion),tipologia:fx(f.tipologia)}));
   if(fichas.length){const dh=esDH(e);
     const ord=t=>{const i=L.familia.findIndex(x=>nrm(x)===nrm(t));return i>=0?i:((t||'').trim()?100:200)};
     const fechas=[...new Set(fichas.map(f=>f.fecha).filter(Boolean))].sort(),multi=fechas.length>1;
@@ -381,11 +383,15 @@ async function generar0(e,dirOk){
     else res.push(['Nº de fichas',String(fichas.length)]);
     kids.push(kvRows(res));
     kids.push(title('ÍNDICE DE FICHAS'));
-    const hg=fichas.some(f=>f.gravedad),icw=hg?[600,W-600-1500-1700-1300,1500,1700,1300]:[700,W-700-1700-2000,1700,2000],ih=(t,w,c)=>cell(pp(t,{b:true,c:fc,after:0,al:c?AL.CENTER:undefined}),w,{fill});
+    const nota=String((S.studio||{}).nota==null?DEFNOTA:S.studio.nota).trim();
+    if(nota)kids.push(new d.Paragraph({keepNext:true,keepLines:true,alignment:AL.JUSTIFIED,spacing:{before:60,after:120},children:[tx(nota,{s:sz-2})]}));
+    const hg=fichas.some(f=>f.gravedad),cols=[['n',600],...(multi?[['f',1450]]:[]),['l',0],['s',1400],['t',1600],...(hg?[['g',1500]]:[])];cols.find(c=>c[0]==='l')[1]=W-cols.reduce((a,c)=>a+c[1],0);const icw=cols.map(c=>c[1]),
+    cv=(f,k)=>k==='n'?cell(pp(String(num.get(f)),{after:0,al:AL.CENTER}),icw[0]):k==='f'?cell(pp(fmtF(f.fecha),{after:0}),icw[cols.findIndex(c=>c[0]==='f')]):k==='l'?cell(pp(f.localizacion||'',{after:0}),icw[cols.findIndex(c=>c[0]==='l')]):k==='s'?cell(pp(f.situacion||'',{after:0}),icw[cols.findIndex(c=>c[0]==='s')]):k==='t'?cell(pp(f.tipologia||'',{after:0}),icw[cols.findIndex(c=>c[0]==='t')]):cell(pp((f.gravedad||'')+(f.urgente?' ⚠':''),{after:0}),icw[cols.findIndex(c=>c[0]==='g')]),
+    HN={n:'Nº',f:'Fecha',l:'Localización',s:'Situación',t:'Tipología',g:'Gravedad'},ih=(t,w,c)=>cell(pp(t,{b:true,c:fc,after:0,al:c?AL.CENTER:undefined}),w,{fill});
     gl.forEach(([lab,list])=>{
       if(lab)kids.push(new d.Paragraph({keepNext:true,spacing:{before:140,after:60},children:[tx(lab,{b:true})]}));
-      kids.push(table([row([ih('Nº',icw[0],1),ih('Localización',icw[1]),ih('Situación',icw[2]),ih('Tipología',icw[3]),...(hg?[ih('Gravedad',icw[4])]:[])]),
-        ...list.map(f=>row([cell(pp(String(num.get(f)),{after:0,al:AL.CENTER}),icw[0]),cell(pp(f.localizacion||'',{after:0}),icw[1]),cell(pp(f.situacion||'',{after:0}),icw[2]),cell(pp(f.tipologia||'',{after:0}),icw[3]),...(hg?[cell(pp((f.gravedad||'')+(f.urgente?' ⚠':''),{after:0}),icw[4])]:[])]))],icw))});
+      kids.push(table([row(cols.map((c,i)=>ih(HN[c[0]],icw[i],c[0]==='n'?1:0))),
+        ...list.map(f=>row(cols.map(c=>cv(f,c[0]))))],icw))});
     let first=true;
     gl.forEach(([lab,list])=>{
       if(lab){kids.push(title(lab,first));first=false}
