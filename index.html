@@ -40,7 +40,7 @@ const FONTS=['Arial','Calibri','Cambria','Times New Roman','Verdana','Tahoma','G
 const FMT0={font:'Arial',size:10,porFila:2,alto:9.5,subcarpeta:false};
 let DIR=null;
 const hasDir=typeof window.showDirectoryPicker==='function';
-const VERSION='0.3',FECHA_V='11/12/2026',AUTOR='Javier Peña Alcalde',VERDE='#8c3a4a';
+const VERSION='0.3.1',FECHA_V='11/12/2026',AUTOR='Javier Peña Alcalde',VERDE='#8c3a4a';
 const TITULO='REGISTRO DE DAÑOS Y PATOLOGÍAS';
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const DEF='Por defecto';
@@ -330,12 +330,17 @@ async function generar0(e,dirOk){
       const fechas=[...new Set(fichas.map(f=>f.fecha).filter(Boolean))].sort();
       kids.push(kvRows([['Fecha/s de visita',fechas.map(fmtF).join(', ')],['Fichas en elementos comunes',String(nc)],['Fichas en elementos privativos',String(np)]]))}
     else{const fechas=[...new Set(fichas.map(f=>f.fecha).filter(Boolean))].sort();kids.push(kvRows([['Fecha/s de visita',fechas.map(fmtF).join(', ')],['Nº de fichas',String(fichas.length)]]))}
+    const ord=t=>{const i=L.familia.findIndex(x=>x.toLowerCase()===(t||'').trim().toLowerCase());return i>=0?i:((t||'').trim()?100:200)};
     grupos.forEach(([lab,key])=>{
-      const list=fichas.map((f,k)=>[f,k]).filter(([f])=>key==='*'?true:(key===''?(f.tipoItem!=='Elementos comunes'&&f.tipoItem!=='Elemento privativo'):f.tipoItem===key)).sort((a,b)=>(a[0].fecha||'').localeCompare(b[0].fecha||'')||a[1]-b[1]).map(x=>x[0]);
+      const list=fichas.map((f,k)=>[f,k]).filter(([f])=>key==='*'?true:(key===''?(f.tipoItem!=='Elementos comunes'&&f.tipoItem!=='Elemento privativo'):f.tipoItem===key))
+        .sort((a,b)=>ord(a[0].tipologia)-ord(b[0].tipologia)||(a[0].tipologia||'').localeCompare(b[0].tipologia||'')||(a[0].fecha||'').localeCompare(b[0].fecha||'')||a[1]-b[1]).map(x=>x[0]);
       if(!list.length)return;
       if(lab)kids.push(title(lab));
+      let prev=null;
       list.forEach((f,n)=>{
-        kids.push(new d.Paragraph({keepNext:true,spacing:{before:220,after:80},border:{bottom:{style:d.BorderStyle.SINGLE,size:8,color:fill,space:2}},children:[tx(`${n+1}. ${[f.localizacion||'(sin localización)',f.tipologia].filter(Boolean).join(' · ')}`,{b:true,s:sz+1})]}));
+        const tg=(f.tipologia||'').trim().toLowerCase();
+        if(tg!==prev){prev=tg;kids.push(new d.Paragraph({keepNext:true,spacing:{before:260,after:60},shading:{type:d.ShadingType.CLEAR,fill:'EDEDED',color:'auto'},children:[tx(' '+((f.tipologia||'').trim()||'Sin tipología').toUpperCase(),{b:true})]}))}
+        kids.push(new d.Paragraph({keepNext:true,spacing:{before:160,after:80},border:{bottom:{style:d.BorderStyle.SINGLE,size:8,color:fill,space:2}},children:[tx(`${n+1}. ${f.localizacion||'(sin localización)'}`,{b:true,s:sz+1})]}));
         const rows=[['Fecha',fmtF(f.fecha)],['Tipo de item',dh?f.tipoItem:''],['Situación',f.situacion],['Localización',f.localizacion],['Tipología',f.tipologia],['Descripción',f.desc,true]];
         kids.push(kvRows(rows.filter(p=>p[1]&&String(p[1]).trim()!=='')));
         if((f.fotos||[]).length){kids.push(spc());kids.push(grid(f.fotos,im=>im.pie))}
