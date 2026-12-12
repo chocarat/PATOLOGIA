@@ -40,11 +40,11 @@ const FONTS=['Arial','Calibri','Cambria','Times New Roman','Verdana','Tahoma','G
 const FMT0={font:'Arial',size:10,porFila:2,alto:9.5,subcarpeta:false};
 let DIR=null;
 const hasDir=typeof window.showDirectoryPicker==='function';
-const VERSION='0.2',FECHA_V='11/12/2026',AUTOR='Javier Peña Alcalde',VERDE='#8c3a4a';
+const VERSION='0.3',FECHA_V='11/12/2026',AUTOR='Javier Peña Alcalde',VERDE='#8c3a4a';
 const TITULO='REGISTRO DE DAÑOS Y PATOLOGÍAS';
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const DEF='Por defecto';
-const L={tipoInf:['Edificio en régimen de división horizontal (zonas comunes y elementos privativos)','Elemento individual dentro de un edificio (local, vivienda…)','Elemento individual independiente (vivienda unifamiliar, adosada, edificio completo)','Otros (espacios libres, solares, obra en ejecución…)'],via:['CL','AV','PZ','PS','CM','CR','UR','TR','RD','Otra'],
+const L={tipoItem:['Elementos comunes','Elemento privativo'],situacion:['Interior','Exterior','Envolvente','Zonas anexas'],familia:['Estructural','Envolvente','Acabados','Instalaciones','Funcional','Salubridad','Humedades','Calidades','Otros'],tipoInf:['Edificio en régimen de división horizontal (zonas comunes y elementos privativos)','Elemento individual dentro de un edificio (local, vivienda…)','Elemento individual independiente (vivienda unifamiliar, adosada, edificio completo)','Otros (espacios libres, solares, obra en ejecución…)'],via:['CL','AV','PZ','PS','CM','CR','UR','TR','RD','Otra'],
  tipo:['Edificio residencial completo','Pequeño terciario','Vivienda individual dentro de edificio'],
  tipologia:['Unifamiliar aislada','Unifamiliar pareada','Unifamiliar adosada / en hilera','Dúplex','Vivienda en una planta','Vivienda en bloque','Ático','Planta baja con patio','Otra'],
  estado:['Bueno','Regular','Malo'],
@@ -77,15 +77,17 @@ const save=()=>{clearTimeout(T);T=setTimeout(async()=>{await kvSet('state',S);au
 const C=()=>S.cees.find(x=>x.id===view.id);
 const INS=()=>{const e=C();if(!e.insp)e.insp={fecha:hoy()};return e.insp};
 const H=()=>C().huecos.find(h=>h.id===view.hid);
-const target=t=>t==='s'?S.studio:t==='t'?S.studio.tec:t==='f'?S.fmt:t==='n'?INS():t==='h'?H():C();
-function getF(ref){if(ref.startsWith('h:'))return C().huecos.find(h=>h.id===ref.slice(2)).fotos;const n=INS();return n[ref]=n[ref]||[]}
+const FI=()=>C().fichas.find(f=>f.id===view.hid);
+const esDH=e=>/divisi/i.test(e.tipoInf||'');
+const target=t=>t==='k'?FI():t==='s'?S.studio:t==='t'?S.studio.tec:t==='f'?S.fmt:t==='n'?INS():t==='h'?H():C();
+function getF(ref){if(ref.startsWith('f:'))return C().fichas.find(f=>f.id===ref.slice(2)).fotos;if(ref.startsWith('h:'))return C().huecos.find(h=>h.id===ref.slice(2)).fotos;const n=INS();return n[ref]=n[ref]||[]}
 const FT=()=>getF(curRef);
-function normE(e){e.fichas=e.fichas||[];e.logos=e.logos||[];e.fachadas=e.fachadas||[];e.huecos=e.huecos||[];e.huecos.forEach(h=>{h.fotos=h.fotos||[]})}
+function normE(e){e.fichas=e.fichas||[];e.fichas.forEach(f=>{f.fotos=f.fotos||[]});e.logos=e.logos||[];e.fachadas=e.fachadas||[];e.huecos=e.huecos||[];e.huecos.forEach(h=>{h.fotos=h.fotos||[]})}
 function norm(){S.fmt=Object.assign({},FMT0,S.fmt||{});S.studio=S.studio||{};S.studio.tec=S.studio.tec||{};S.cees=S.cees||[];S.cees.forEach(normE)}
 function go(name,id,hid){view={name,id,hid};render();scrollTo(0,0)}
 function render(){
-  $('#app').innerHTML=tabsHtml()+({home:vHome,cee:vCEE,fichas:vFichas,ajustes:vAjustes,acerca:vAcerca})[view.name]();
-  $('#tt').textContent=({home:'PATOLOGÍA',cee:'Informe · Datos generales',fichas:'Informe · Fichas',ajustes:'Ajustes',acerca:'Acerca de'})[view.name];
+  $('#app').innerHTML=tabsHtml()+({home:vHome,cee:vCEE,fichas:vFichas,ficha:vFicha,ajustes:vAjustes,acerca:vAcerca})[view.name]();
+  $('#tt').textContent=({home:'PATOLOGÍA',cee:'Informe · Datos generales',fichas:'Informe · Fichas',ficha:'Ficha',ajustes:'Ajustes',acerca:'Acerca de'})[view.name];
   document.querySelectorAll('[data-k]').forEach(el=>{const h=()=>{const o=target(el.dataset.t);o[el.dataset.k]=el.type==='checkbox'?el.checked:el.value;save()};el.oninput=h;el.onchange=()=>{h();if(el.dataset.rr)render()}});
 }
 const dirCorta=e=>[[e.tipoVia,e.via].filter(Boolean).join(' '),e.numero].filter(Boolean).join(', ');
@@ -98,10 +100,26 @@ function supTxt(e){const r=supOrient(e),ks=Object.keys(r);const o=L.orient.conca
 function tabsHtml(){if(view.name!=='cee'&&view.name!=='fichas')return '';const e=C();if(!e)return '';
   const b=(n,t)=>`<button class="${view.name===n?'':'sec'}" onclick="go('${n}','${e.id}')">${t}</button>`;
   return `<div style="display:flex;gap:6px;margin-bottom:10px">${b('cee','Datos generales')}${b('fichas','Fichas ('+(e.fichas||[]).length+')')}</div>`}
-function vFichas(){const e=C();
-  return `<div class="card"><b>${esc(e.nombre)||'(sin nº de expediente)'}</b><div class="mut">${esc(dirLarga(e))}</div></div>
-  <div class="card"><h3>Fichas de daños</h3><p class="mut"><b>${esc(e.tipoInf)||'Elige el tipo de informe en Datos generales.'}</b></p><p class="mut">Aquí se añadirán las fichas de daños, patologías e incidencias de este informe.</p></div>
+function vFichas(){const e=C(),fs=[...e.fichas].reverse(),dh=esDH(e);
+  const nc=e.fichas.filter(f=>f.tipoItem==='Elementos comunes').length,np=e.fichas.filter(f=>f.tipoItem==='Elemento privativo').length;
+  return `<div class="card"><b>${esc(e.nombre)||'(sin nº de expediente)'}</b><div class="mut">${esc(dirLarga(e))}</div><div class="mut"><b>${esc(e.tipoInf)||'Elige el tipo de informe en Datos generales.'}</b></div>
+  <div class="mut">${e.fichas.length} fichas${dh?' · '+nc+' elementos comunes · '+np+' privativos':''}</div></div>
+  <button class="big" onclick="nuevaFicha()">+ Ficha</button><div style="height:10px"></div>
+  ${fs.map(f=>`<div class="card" style="border-left:6px solid ${f.tipoItem==='Elemento privativo'?'#888':VERDE}"><b>${esc(f.localizacion)||'(sin localización)'}</b>${f.tipologia?' · '+esc(f.tipologia):''}<div class="mut">${fmtF(f.fecha)}${dh&&f.tipoItem?' · '+esc(f.tipoItem):''}${f.situacion?' · '+esc(f.situacion):''} · 📷 ${f.fotos.length}</div>
+  <button onclick="go('ficha','${e.id}','${f.id}')">Abrir</button><button class="sec" onclick="dupFicha('${f.id}')">⧉ Duplicar</button><button class="red" onclick="delFicha('${f.id}')">✕</button></div>`).join('')}
   <button class="sec" onclick="go('home')">Volver</button><button onclick="generarWord('${e.id}',this)">📄 Generar Word</button>`}
+function nuevaFicha(){const e=C(),f={id:uid(),fecha:hoy(),tipoItem:'',situacion:'',localizacion:'',tipologia:'',desc:'',fotos:[]};e.fichas.push(f);save();go('ficha',e.id,f.id)}
+function dupFicha(id){const e=C(),i=e.fichas.findIndex(x=>x.id===id),c=JSON.parse(JSON.stringify(e.fichas[i]));c.id=uid();c.fotos=[];c.desc='';c.fecha=hoy();e.fichas.splice(i+1,0,c);save();go('ficha',e.id,c.id)}
+function delFicha(id){if(confirm('¿Borrar esta ficha y sus fotos?')){const e=C();e.fichas=e.fichas.filter(x=>x.id!==id);save();render()}}
+function vFicha(){const e=C(),f=FI(),dh=esDH(e);
+  return `<div class="card"><b>${esc(e.nombre)||'(sin nº de expediente)'}</b>
+  <div class="grid2"><div><label>Fecha</label><input type="date" data-t="k" data-k="fecha" value="${esc(f.fecha)}"></div>${dh?sl('tipoItem','Tipo de item',L.tipoItem,'k'):'<div></div>'}</div>
+  ${fl('situacion','Situación',{t:'k',list:L.situacion})}
+  ${fl('localizacion','Localización',{t:'k',ph:dh?'Vivienda 3A, escalera 2, pasillo planta baja…':'Estancia, elemento, zona…'})}
+  ${fl('tipologia','Tipología del daño',{t:'k',list:L.familia})}</div>
+  <div class="card"><h3>Descripción</h3><textarea id="descf" style="min-height:180px" data-t="k" data-k="desc">${esc(f.desc)}</textarea><button class="sec" onclick="dictar('descf')">🎤 Dictar</button></div>
+  <div class="card"><h3>Fotografías</h3>${phUI('f:'+f.id,'Fotos de la ficha')}</div>
+  <div class="bar"><button class="big" onclick="go('fichas','${e.id}')">✔ Hecho</button></div>`}
 function vHome(){
   let h=`<button class="big" onclick="nuevoCEE()">+ Informe</button><label style="display:block;text-align:center;background:#e3e8ef;color:${VERDE};padding:13px;border-radius:8px;margin:4px 0">📥 Importar informe desde archivo<input type="file" accept=".json,application/json" multiple hidden onchange="importarCEE(this)"></label><div style="height:12px"></div>`;
   if(!S.cees.length)h+='<p class="mut">Crea tu primer informe y revisa antes los Ajustes (⚙): estudio, técnico, logo y formato.</p>';
@@ -140,7 +158,7 @@ function phUI(ref,label){const fs=getF(ref);const q="'"+ref+"'";
   return `<div style="margin-top:6px"><b>${label}</b> (${fs.length})<div>
   <label style="display:inline-block;background:${VERDE};color:#fff;padding:10px 13px;border-radius:8px;margin-top:6px">📷 Hacer foto<input type="file" accept="image/*" capture="environment" hidden onchange="addFotosRef(${q},this)"></label>
   <label style="display:inline-block;background:#e3e8ef;color:${VERDE};padding:10px 13px;border-radius:8px;margin-top:6px">🖼 Galería<input type="file" accept="image/*" multiple hidden onchange="addFotosRef(${q},this)"></label></div>
-  ${fs.map((f,i)=>`<div class="ph"><img src="${f.data}"><div class="f"><input type="text" placeholder="Pie de foto" value="${esc(f.pie)}" oninput="getF(${q})[${i}].pie=this.value;save()">
+  ${fs.map((f,i)=>`<div class="ph"><img src="${f.data}"><div class="f"><input type="text" id="pie_${ref}_${i}" placeholder="Pie de foto" value="${esc(f.pie)}" oninput="getF(${q})[${i}].pie=this.value;save()"><button class="sec" onclick="dictar('pie_${ref}_${i}')">🎤 Dictar pie</button>
   <button onclick="editF(${q},${i})">✏ Marcar</button>${f.orig?`<button class="sec" onclick="restF(${q},${i})">↺ Original</button>`:''}<button class="sec" onclick="moveFotoRef(${q},${i},-1)">↑</button><button class="sec" onclick="moveFotoRef(${q},${i},1)">↓</button><button class="red" onclick="delFotoRef(${q},${i})">✕</button></div></div>`).join('')}</div>`}
 async function addFotosRef(ref,inp){try{for(const f of inp.files){const r=await reduce(f,1600,'image/jpeg');getF(ref).push({...r,pie:''})}}catch(e){alert('Error con la foto: '+e.message)}inp.value='';save();render()}
 function delFotoRef(ref,i){getF(ref).splice(i,1);save();render()}
@@ -226,9 +244,8 @@ async function importarCEE(inp){let n=0,u=0;try{for(const f of inp.files){const 
   if(!lista){alert('«'+f.name+'» no es un archivo de PATOLOGÍA. Para copias de seguridad usa Ajustes › Importar.');continue}
   for(const ob of lista){const ex=S.cees.find(x=>x.id===ob.id);
     if(ex){if(!confirm('El informe «'+(ex.nombre||dirCorta(ex))+'» ya existe. ¿Actualizar los datos generales con los del archivo?'))continue;
-      const keepI=ex.insp,keepH=ex.huecos;Object.assign(ex,ob);
-      const hayNuevo=(ob.insp&&Object.keys(ob.insp).length>1)||(ob.huecos&&ob.huecos.length);
-      if(!(hayNuevo&&confirm('El archivo trae datos de inspección. Aceptar: usar los del archivo. Cancelar: conservar los de este dispositivo.'))){ex.insp=keepI;ex.huecos=keepH}u++}
+      const keepF=ex.fichas||[];Object.assign(ex,ob);const nuevasF=ob.fichas||[];
+      ex.fichas=(nuevasF.length&&confirm('El archivo trae '+nuevasF.length+' fichas y este dispositivo tiene '+keepF.length+'.\n\nAceptar: usar las del archivo.\nCancelar: conservar las de este dispositivo.'))?nuevasF:keepF;u++}
     else{S.cees.push(ob);n++}}}}
   catch(e){alert('Archivo no válido: '+e.message)}
   inp.value='';norm();save();render();if(n||u)alert('Informes añadidos: '+n+' · actualizados: '+u)}
@@ -305,6 +322,24 @@ async function generar0(e,dirOk){
     if(e.planoPie)kids.push(...pp(e.planoPie,{s:sz-2,al:AL.CENTER}))}
   const fo=e.fachadas||[];
   if(fo.length){kids.push(title('FOTOGRAFÍAS',!e.plano));kids.push(grid(fo,capFoto))}
+  const fichas=e.fichas||[];
+  if(fichas.length){const dh=esDH(e);
+    kids.push(title('FICHAS DE DAÑOS',true));
+    const grupos=dh?[['ELEMENTOS COMUNES','Elementos comunes'],['ELEMENTOS PRIVATIVOS','Elemento privativo'],['SIN CLASIFICAR','']]:[['','*']];
+    if(dh){const nc=fichas.filter(f=>f.tipoItem==='Elementos comunes').length,np=fichas.filter(f=>f.tipoItem==='Elemento privativo').length;
+      const fechas=[...new Set(fichas.map(f=>f.fecha).filter(Boolean))].sort();
+      kids.push(kvRows([['Fecha/s de visita',fechas.map(fmtF).join(', ')],['Fichas en elementos comunes',String(nc)],['Fichas en elementos privativos',String(np)]]))}
+    else{const fechas=[...new Set(fichas.map(f=>f.fecha).filter(Boolean))].sort();kids.push(kvRows([['Fecha/s de visita',fechas.map(fmtF).join(', ')],['Nº de fichas',String(fichas.length)]]))}
+    grupos.forEach(([lab,key])=>{
+      const list=fichas.map((f,k)=>[f,k]).filter(([f])=>key==='*'?true:(key===''?(f.tipoItem!=='Elementos comunes'&&f.tipoItem!=='Elemento privativo'):f.tipoItem===key)).sort((a,b)=>(a[0].fecha||'').localeCompare(b[0].fecha||'')||a[1]-b[1]).map(x=>x[0]);
+      if(!list.length)return;
+      if(lab)kids.push(title(lab));
+      list.forEach((f,n)=>{
+        kids.push(new d.Paragraph({keepNext:true,spacing:{before:220,after:80},border:{bottom:{style:d.BorderStyle.SINGLE,size:8,color:fill,space:2}},children:[tx(`${n+1}. ${[f.localizacion||'(sin localización)',f.tipologia].filter(Boolean).join(' · ')}`,{b:true,s:sz+1})]}));
+        const rows=[['Fecha',fmtF(f.fecha)],['Tipo de item',dh?f.tipoItem:''],['Situación',f.situacion],['Localización',f.localizacion],['Tipología',f.tipologia],['Descripción',f.desc,true]];
+        kids.push(kvRows(rows.filter(p=>p[1]&&String(p[1]).trim()!=='')));
+        if((f.fotos||[]).length){kids.push(spc());kids.push(grid(f.fotos,im=>im.pie))}
+      })})}
   const fp=(e.firmaFecha||hoy()).split('-'),lugar=(e.firmaLugar||'').trim()||(tc.pob||'').trim()||'__________';
   const kp=(t,x={})=>new d.Paragraph({keepNext:!x.last,keepLines:true,alignment:AL.CENTER,spacing:{before:x.before||0,after:x.after||0},children:[tx(t,x)]});
   kids.push(new d.Paragraph({keepNext:true,keepLines:true,spacing:{before:480,after:240},children:[tx(`En ${lugar}, a ${+fp[2]} de ${MESES[+fp[1]-1]} de ${fp[0]}.`)]}));
