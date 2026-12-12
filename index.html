@@ -40,7 +40,7 @@ const FONTS=['Arial','Calibri','Cambria','Times New Roman','Verdana','Tahoma','G
 const FMT0={font:'Arial',size:10,porFila:2,alto:9.5,subcarpeta:false};
 let DIR=null;
 const hasDir=typeof window.showDirectoryPicker==='function';
-const VERSION='1.0.1',FECHA_V='11/12/2026',AUTOR='Javier Peña Alcalde',VERDE='#8c3a4a';
+const VERSION='1.0.2',FECHA_V='12/12/2026',AUTOR='Javier Peña Alcalde',VERDE='#8c3a4a';
 const TITULO='REGISTRO DE DAÑOS Y PATOLOGÍAS';
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const DEF='Por defecto';
@@ -222,7 +222,7 @@ function editFoto(i){
 }
 function restFoto(i){const f=FT()[i];if(f.orig&&confirm('¿Volver a la foto original sin marcas?')){f.data=f.orig;delete f.orig;save();render()}}
 
-function cap(t){return String(t||'').replace(/(^\s*|[.!?]\s+)([a-záéíóúñü])/g,(m,a,b)=>a+b.toUpperCase())}
+function cap(t){return String(t||'').replace(/(^\s*|[.!?]\s+|\n\s*)([a-záéíóúüñ])/g,(m,a,b)=>a+b.toUpperCase())}
 function dictar(id){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){alert('Usa el micrófono del teclado del móvil.');return}
   const r=new R();r.lang='es-ES';r.onresult=e=>{let t=e.results[0][0].transcript.trim();t=t.charAt(0).toUpperCase()+t.slice(1);const el=document.getElementById(id),pv=el.value.trim();el.value=pv?(/[.!?:]$/.test(pv)?pv+' ':pv+'. ')+t:t;el.dispatchEvent(new Event('input'))};r.start()}
 
