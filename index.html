@@ -40,7 +40,7 @@ const FONTS=['Arial','Calibri','Cambria','Times New Roman','Verdana','Tahoma','G
 const FMT0={font:'Arial',size:10,porFila:2,alto:9.5,subcarpeta:false};
 let DIR=null;
 const hasDir=typeof window.showDirectoryPicker==='function';
-const VERSION='0.3.1',FECHA_V='11/12/2026',AUTOR='Javier Peña Alcalde',VERDE='#8c3a4a';
+const VERSION='0.4',FECHA_V='11/12/2026',AUTOR='Javier Peña Alcalde',VERDE='#8c3a4a';
 const TITULO='REGISTRO DE DAÑOS Y PATOLOGÍAS';
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const DEF='Por defecto';
@@ -82,7 +82,7 @@ const esDH=e=>/divisi/i.test(e.tipoInf||'');
 const target=t=>t==='k'?FI():t==='s'?S.studio:t==='t'?S.studio.tec:t==='f'?S.fmt:t==='n'?INS():t==='h'?H():C();
 function getF(ref){if(ref.startsWith('f:'))return C().fichas.find(f=>f.id===ref.slice(2)).fotos;if(ref.startsWith('h:'))return C().huecos.find(h=>h.id===ref.slice(2)).fotos;const n=INS();return n[ref]=n[ref]||[]}
 const FT=()=>getF(curRef);
-function normE(e){e.fichas=e.fichas||[];e.fichas.forEach(f=>{f.fotos=f.fotos||[]});e.logos=e.logos||[];e.fachadas=e.fachadas||[];e.huecos=e.huecos||[];e.huecos.forEach(h=>{h.fotos=h.fotos||[]})}
+function normE(e){e.docs=e.docs||[];e.fichas=e.fichas||[];e.fichas.forEach(f=>{f.fotos=f.fotos||[]});e.logos=e.logos||[];e.fachadas=e.fachadas||[];e.huecos=e.huecos||[];e.huecos.forEach(h=>{h.fotos=h.fotos||[]})}
 function norm(){S.fmt=Object.assign({},FMT0,S.fmt||{});S.studio=S.studio||{};S.studio.tec=S.studio.tec||{};S.cees=S.cees||[];S.cees.forEach(normE)}
 function go(name,id,hid){view={name,id,hid};render();scrollTo(0,0)}
 function render(){
@@ -132,6 +132,15 @@ const sl=(k,l,opts,t,x={})=>{const e=target(t),v=e[k]||(x.def||'');return `<div>
 const btnFile=(txt,extra,fn)=>`<label style="display:inline-block;background:#e3e8ef;color:${VERDE};padding:11px 14px;border-radius:8px;margin-top:6px">${txt}<input type="file" accept="image/*" ${extra} hidden onchange="${fn}"></label>`;
 function planoUI(){const e=C(),im=e.plano;return `<div style="margin:8px 0">${im?`<img src="${im.data}" style="max-width:100%;max-height:220px;display:block;margin:6px 0;border-radius:6px"><input type="text" data-t="o" data-k="planoPie" value="${esc(e.planoPie)}" placeholder="Pie de imagen"><button class="red" onclick="delImg('plano')">✕ Quitar</button>`:''}<div>${btnFile('🖼 '+(im?'Cambiar plano':'Añadir plano'),'',"setImg('plano',this)")}</div></div>`}
 function fachadasUI(){const e=C();return `<div>${e.fachadas.map((im,i)=>`<div class="ph"><img src="${im.data}"><div class="f"><input type="text" value="${esc(im.pie)}" placeholder="${esc(capFoto({},i))}" oninput="C().fachadas[${i}].pie=this.value;save()"><button class="sec" onclick="moveFach(${i},-1)">↑</button><button class="sec" onclick="moveFach(${i},1)">↓</button><button class="red" onclick="delFach(${i})">✕</button></div></div>`).join('')}<div>${btnFile('📷 Hacer foto','capture="environment"',"addFach(this)")}${btnFile('🖼 Galería','multiple',"addFach(this)")}</div><p class="mut">La primera foto es la fachada principal.</p></div>`}
+const DOCP=['Facturas','Boletines','Informes previos','DNI / NIF','Escritura','Nota simple','Contratos','Actas','Requerimientos','Licencias','Libro del edificio','Proyecto técnico','Certificado final de obra','Presupuestos','Póliza de seguro'];
+function docsUI(){const e=C(),ya=new Set(e.docs.map(x=>x.nombre.toLowerCase()));
+  return (e.docs.length?e.docs.map((x,i)=>`<div class="card" style="padding:8px"><b>${esc(x.nombre)}</b>
+  <div class="grid2"><label><input type="checkbox" style="width:auto" ${x.sol?'checked':''} onchange="C().docs[${i}].sol=this.checked;save()"> Solicitado</label><label><input type="checkbox" style="width:auto" ${x.apo?'checked':''} onchange="C().docs[${i}].apo=this.checked;save()"> Aportado</label></div>
+  <input type="text" placeholder="Observaciones (fecha, nº, estado…)" value="${esc(x.obs)}" oninput="C().docs[${i}].obs=this.value;save()"><button class="red" onclick="delDoc(${i})">✕ Quitar</button></div>`).join(''):'<p class="mut">Sin documentos.</p>')
+  +`<input type="text" id="docNew" list="docList" placeholder="Añadir documento…"><datalist id="docList">${DOCP.filter(p=>!ya.has(p.toLowerCase())).map(p=>`<option value="${esc(p)}">`).join('')}</datalist><button onclick="addDoc()">+ Añadir</button><button class="sec" onclick="addDocBase()">Añadir lista habitual</button>`}
+function addDoc(){const v=document.getElementById('docNew').value.trim(),e=C();if(!v)return;if(!e.docs.some(x=>x.nombre.toLowerCase()===v.toLowerCase()))e.docs.push({id:uid(),nombre:v,sol:false,apo:false,obs:''});save();render()}
+function addDocBase(){const e=C();DOCP.slice(0,11).forEach(p=>{if(!e.docs.some(x=>x.nombre.toLowerCase()===p.toLowerCase()))e.docs.push({id:uid(),nombre:p,sol:false,apo:false,obs:''})});save();render()}
+function delDoc(i){if(confirm('¿Quitar este documento de la lista?')){C().docs.splice(i,1);save();render()}}
 function vCEE(){const e=C();
   return `<div class="card"><h3>Expediente</h3>${fl('nombre','Nº de expediente')}${sl('tipoInf','Tipo de informe',L.tipoInf,'o')}<p class="mut">Determina qué tipo de fichas se usan en la pestaña Fichas.</p></div>
   <div class="card"><h3>Solicitante / encargante</h3>
@@ -147,6 +156,7 @@ function vCEE(){const e=C();
   ${fl('refCat','Referencia catastral')}
   </div>
   <div class="card"><h3>Objeto de la inspección</h3><textarea id="objeto" style="min-height:110px" data-t="o" data-k="objeto" placeholder="Motivo, encargo, antecedentes…">${esc(e.objeto)}</textarea><button class="sec" onclick="dictar('objeto')">🎤 Dictar</button></div>
+  <div class="card"><h3>Documentación</h3><p class="mut">Marca si el documento está solicitado y/o aportado. Aparece en la hoja resumen del Word.</p>${docsUI()}</div>
   <div class="card"><h3>Plano de situación</h3>${planoUI()}</div>
   <div class="card"><h3>Fotografías</h3>${fachadasUI()}</div>
   <div class="card"><h3>Firma</h3><div class="grid2">${fl('firmaLugar','Lugar',{ph:(S.studio.tec||{}).pob||'Población'})}${fl('firmaFecha','Fecha',{type:'date'})}</div><p class="mut">Si dejas el lugar vacío se usa la población del técnico (Ajustes). Si dejas la fecha vacía se usa la del día en que generes el Word.</p></div>
@@ -201,8 +211,9 @@ function editFoto(i){
 }
 function restFoto(i){const f=FT()[i];if(f.orig&&confirm('¿Volver a la foto original sin marcas?')){f.data=f.orig;delete f.orig;save();render()}}
 
+function cap(t){return String(t||'').replace(/(^\s*|[.!?]\s+)([a-záéíóúñü])/g,(m,a,b)=>a+b.toUpperCase())}
 function dictar(id){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){alert('Usa el micrófono del teclado del móvil.');return}
-  const r=new R();r.lang='es-ES';r.onresult=e=>{const t=e.results[0][0].transcript,el=document.getElementById(id);el.value+=(el.value?' ':'')+t;el.dispatchEvent(new Event('input'))};r.start()}
+  const r=new R();r.lang='es-ES';r.onresult=e=>{let t=e.results[0][0].transcript.trim();t=t.charAt(0).toUpperCase()+t.slice(1);const el=document.getElementById(id),pv=el.value.trim();el.value=pv?(/[.!?:]$/.test(pv)?pv+' ':pv+'. ')+t:t;el.dispatchEvent(new Event('input'))};r.start()}
 
 function vAjustes(){const s=S.studio,t=s.tec,f=S.fmt;
   const ft=(k,l,ph)=>`<label>${l}</label><input type="text" data-t="t" data-k="${k}" value="${esc(t[k])}" ${ph?`placeholder="${esc(ph)}"`:''}>`;
@@ -294,19 +305,22 @@ async function generar0(e,dirOk){
   const bd={style:d.BorderStyle.SINGLE,size:4,color:'8C8C8C'},borders={top:bd,bottom:bd,left:bd,right:bd,insideHorizontal:bd,insideVertical:bd};
   const nb={style:d.BorderStyle.NONE,size:0,color:'FFFFFF'},noB={top:nb,bottom:nb,left:nb,right:nb,insideHorizontal:nb,insideVertical:nb};
   const tx=(t,x={})=>new d.TextRun({text:t,bold:x.b,size:x.s||sz,color:x.c,font});
-  const pp=(t,x={})=>String(t||'').split('\n').map(l=>new d.Paragraph({spacing:{after:x.after==null?60:x.after},alignment:x.al,children:[tx(l,x)]}));
+  const pp=(t,x={})=>String(t||'').split('\n').map(l=>new d.Paragraph({keepNext:x.kn||undefined,spacing:{after:x.after==null?60:x.after},alignment:x.al,children:[tx(l,x)]}));
   const cell=(kids,w,x={})=>new d.TableCell({width:{size:w,type:d.WidthType.DXA},shading:x.fill?{type:d.ShadingType.CLEAR,fill:x.fill,color:'auto'}:undefined,margins:{top:x.m||60,bottom:x.m||60,left:x.ml||110,right:x.ml||110},verticalAlign:x.va,children:kids});
   const row=cs=>new d.TableRow({cantSplit:true,children:cs});
   const table=(rows,cols,b)=>new d.Table({width:{size:W,type:d.WidthType.DXA},columnWidths:cols,borders:b||borders,rows});
   const title=(t,brk)=>new d.Paragraph({pageBreakBefore:!!brk,keepNext:true,spacing:{before:240,after:100},shading:{type:d.ShadingType.CLEAR,fill,color:'auto'},children:[tx(' '+t,{b:true,s:sz+2,c:fc})]});
   const kids=[];const c1=2700;
-  const kvRows=ps=>table(ps.map(([k,v,j])=>row([cell(pp(k,{b:true,c:fc,after:0}),c1,{fill}),cell(pp(v,{after:0,al:j?AL.JUSTIFIED:undefined}),W-c1)])),[c1,W-c1]);
+  const kvRows=(ps,keep)=>table(ps.map(([k,v,j],ix)=>{const kn=keep&&(keep==='all'||ix<ps.length-1);return row([cell(pp(k,{b:true,c:fc,after:0,kn}),c1,{fill}),cell(pp(v,{after:0,al:j?AL.JUSTIFIED:undefined,kn}),W-c1)])}),[c1,W-c1]);
   const kv=(titulo,pairs)=>{const ps=pairs.filter(p=>p[1]!==undefined&&p[1]!==null&&String(p[1]).trim()!=='');if(!ps.length)return;kids.push(title(titulo));kids.push(kvRows(ps))};
   const cab=[['Nº DE EXPEDIENTE',e.nombre],['TIPO DE INFORME',e.tipoInf],['SOLICITANTE',e.titular]].filter(p=>p[1]);
   if(cab.length)kids.push(table(cab.map(([k,v])=>row([cell(pp(k,{b:true,c:fc,after:0}),c1,{fill}),cell(pp(v,{b:true,after:0}),W-c1)])),[c1,W-c1]));
   kv('DATOS DEL SOLICITANTE',[['Nombre / razón social',e.titular],['CIF/NIF',e.nif],['Dirección',dirPet(e)],['Teléfono',e.ttel],['Email',e.temail]]);
   kv('INMUEBLE OBJETO DE LA INSPECCIÓN',[['Dirección',dirLarga(e)],['Referencia catastral',e.refCat]]);
   kv('OBJETO DE LA INSPECCIÓN',[['Objeto',e.objeto,true]]);
+  if((e.docs||[]).length){kids.push(title('DOCUMENTACIÓN'));const cw=[3300,1300,1300,W-5900],hd=(t,w)=>cell(pp(t,{b:true,c:fc,after:0,al:AL.CENTER}),w,{fill});
+    kids.push(table([row([cell(pp('Documento',{b:true,c:fc,after:0}),cw[0],{fill}),hd('Solicitado',cw[1]),hd('Aportado',cw[2]),cell(pp('Observaciones',{b:true,c:fc,after:0}),cw[3],{fill})]),
+      ...e.docs.map(x=>row([cell(pp(x.nombre,{after:0}),cw[0]),cell(pp(x.sol?'Sí':'–',{after:0,al:AL.CENTER}),cw[1]),cell(pp(x.apo?'Sí':'–',{after:0,al:AL.CENTER}),cw[2]),cell(pp(x.obs||'',{after:0}),cw[3])]))],cw))}
   kv('TÉCNICO',[['Técnico',tc.nombre],['CIF/NIF',tc.nif],['Titulación',tc.titulacion],['Colegio oficial',[tc.colegio,tc.colegiado?'Nº '+tc.colegiado:''].filter(Boolean).join(' · ')],['Dirección',[tc.dir,[tc.cp,tc.pob].filter(Boolean).join(' '),tc.prov?'('+tc.prov+')':''].filter(Boolean).join(' - ')],['Teléfonos',[tc.tel,tc.movil].filter(Boolean).join(' · ')],['Email',tc.email]]);
   const altoPx=Math.round((+F.alto||9.5)*37.8);
   const imgRun=(im,maxW,maxH)=>{let w=maxW,h=w*im.h/im.w;if(h>maxH){h=maxH;w=h*im.w/im.h}return new d.ImageRun({data:b64(im.data),type:'jpg',transformation:{width:Math.round(w),height:Math.round(h)}})};
@@ -324,26 +338,37 @@ async function generar0(e,dirOk){
   if(fo.length){kids.push(title('FOTOGRAFÍAS',!e.plano));kids.push(grid(fo,capFoto))}
   const fichas=e.fichas||[];
   if(fichas.length){const dh=esDH(e);
-    kids.push(title('FICHAS DE DAÑOS',true));
-    const grupos=dh?[['ELEMENTOS COMUNES','Elementos comunes'],['ELEMENTOS PRIVATIVOS','Elemento privativo'],['SIN CLASIFICAR','']]:[['','*']];
-    if(dh){const nc=fichas.filter(f=>f.tipoItem==='Elementos comunes').length,np=fichas.filter(f=>f.tipoItem==='Elemento privativo').length;
-      const fechas=[...new Set(fichas.map(f=>f.fecha).filter(Boolean))].sort();
-      kids.push(kvRows([['Fecha/s de visita',fechas.map(fmtF).join(', ')],['Fichas en elementos comunes',String(nc)],['Fichas en elementos privativos',String(np)]]))}
-    else{const fechas=[...new Set(fichas.map(f=>f.fecha).filter(Boolean))].sort();kids.push(kvRows([['Fecha/s de visita',fechas.map(fmtF).join(', ')],['Nº de fichas',String(fichas.length)]]))}
     const ord=t=>{const i=L.familia.findIndex(x=>x.toLowerCase()===(t||'').trim().toLowerCase());return i>=0?i:((t||'').trim()?100:200)};
-    grupos.forEach(([lab,key])=>{
-      const list=fichas.map((f,k)=>[f,k]).filter(([f])=>key==='*'?true:(key===''?(f.tipoItem!=='Elementos comunes'&&f.tipoItem!=='Elemento privativo'):f.tipoItem===key))
-        .sort((a,b)=>ord(a[0].tipologia)-ord(b[0].tipologia)||(a[0].tipologia||'').localeCompare(b[0].tipologia||'')||(a[0].fecha||'').localeCompare(b[0].fecha||'')||a[1]-b[1]).map(x=>x[0]);
-      if(!list.length)return;
-      if(lab)kids.push(title(lab));
+    const fechas=[...new Set(fichas.map(f=>f.fecha).filter(Boolean))].sort(),multi=fechas.length>1;
+    const grupos=dh?[['ELEMENTOS COMUNES','Elementos comunes'],['ELEMENTOS PRIVATIVOS','Elemento privativo'],['SIN CLASIFICAR','']]:[['','*']];
+    const gl=grupos.map(([lab,key])=>[lab,fichas.map((f,k)=>[f,k]).filter(([f])=>key==='*'?true:(key===''?(f.tipoItem!=='Elementos comunes'&&f.tipoItem!=='Elemento privativo'):f.tipoItem===key))
+      .sort((a,b)=>ord(a[0].tipologia)-ord(b[0].tipologia)||(a[0].tipologia||'').localeCompare(b[0].tipologia||'')||(a[0].fecha||'').localeCompare(b[0].fecha||'')||a[1]-b[1]).map(x=>x[0])]).filter(g=>g[1].length);
+    const num=new Map();let nn=0;gl.forEach(g=>g[1].forEach(f=>num.set(f,++nn)));
+    kids.push(title('FICHAS DE DAÑOS',true));
+    const res=[['Fecha/s de visita',fechas.map(fmtF).join(', ')]];
+    if(dh){res.push(['Fichas en elementos comunes',String(fichas.filter(f=>f.tipoItem==='Elementos comunes').length)],['Fichas en elementos privativos',String(fichas.filter(f=>f.tipoItem==='Elemento privativo').length)])}
+    else res.push(['Nº de fichas',String(fichas.length)]);
+    kids.push(kvRows(res));
+    kids.push(title('ÍNDICE DE FICHAS'));
+    const icw=[700,W-700-1700-2000,1700,2000],ih=(t,w,c)=>cell(pp(t,{b:true,c:fc,after:0,al:c?AL.CENTER:undefined}),w,{fill});
+    gl.forEach(([lab,list])=>{
+      if(lab)kids.push(new d.Paragraph({keepNext:true,spacing:{before:140,after:60},children:[tx(lab,{b:true})]}));
+      kids.push(table([row([ih('Nº',icw[0],1),ih('Localización',icw[1]),ih('Situación',icw[2]),ih('Tipología',icw[3])]),
+        ...list.map(f=>row([cell(pp(String(num.get(f)),{after:0,al:AL.CENTER}),icw[0]),cell(pp(f.localizacion||'',{after:0}),icw[1]),cell(pp(f.situacion||'',{after:0}),icw[2]),cell(pp(f.tipologia||'',{after:0}),icw[3])]))],icw))});
+    let first=true;
+    gl.forEach(([lab,list])=>{
+      if(lab){kids.push(title(lab,first));first=false}
       let prev=null;
-      list.forEach((f,n)=>{
+      list.forEach(f=>{
         const tg=(f.tipologia||'').trim().toLowerCase();
-        if(tg!==prev){prev=tg;kids.push(new d.Paragraph({keepNext:true,spacing:{before:260,after:60},shading:{type:d.ShadingType.CLEAR,fill:'EDEDED',color:'auto'},children:[tx(' '+((f.tipologia||'').trim()||'Sin tipología').toUpperCase(),{b:true})]}))}
-        kids.push(new d.Paragraph({keepNext:true,spacing:{before:160,after:80},border:{bottom:{style:d.BorderStyle.SINGLE,size:8,color:fill,space:2}},children:[tx(`${n+1}. ${f.localizacion||'(sin localización)'}`,{b:true,s:sz+1})]}));
-        const rows=[['Fecha',fmtF(f.fecha)],['Tipo de item',dh?f.tipoItem:''],['Situación',f.situacion],['Localización',f.localizacion],['Tipología',f.tipologia],['Descripción',f.desc,true]];
-        kids.push(kvRows(rows.filter(p=>p[1]&&String(p[1]).trim()!=='')));
-        if((f.fotos||[]).length){kids.push(spc());kids.push(grid(f.fotos,im=>im.pie))}
+        if(tg!==prev){prev=tg;kids.push(new d.Paragraph({pageBreakBefore:first,keepNext:true,spacing:{before:260,after:60},shading:{type:d.ShadingType.CLEAR,fill:'EDEDED',color:'auto'},children:[tx(' '+((f.tipologia||'').trim()||'Sin tipología').toUpperCase(),{b:true})]}));first=false}
+        kids.push(new d.Paragraph({keepNext:true,keepLines:true,spacing:{before:160,after:80},border:{bottom:{style:d.BorderStyle.SINGLE,size:8,color:fill,space:2}},children:[tx(`${num.get(f)}. ${f.localizacion||'(sin localización)'}`,{b:true,s:sz+1})]}));
+        let ds=cap(String(f.desc||'').trim());if(ds&&!/[.!?:]$/.test(ds))ds+='.';
+        const rows=[['Fecha',multi?fmtF(f.fecha):''],['Tipo de item',dh?f.tipoItem:''],['Situación',f.situacion],['Localización',f.localizacion],['Tipología',f.tipologia],['Descripción',ds,true]].filter(p=>p[1]&&String(p[1]).trim()!=='');
+        const nf=(f.fotos||[]).length;
+        kids.push(kvRows(rows,nf?'all':true));
+        if(nf){kids.push(new d.Paragraph({keepNext:true,spacing:{after:60},children:[]}));kids.push(grid(f.fotos,im=>cap(im.pie)))}
+        else kids.push(spc());
       })})}
   const fp=(e.firmaFecha||hoy()).split('-'),lugar=(e.firmaLugar||'').trim()||(tc.pob||'').trim()||'__________';
   const kp=(t,x={})=>new d.Paragraph({keepNext:!x.last,keepLines:true,alignment:AL.CENTER,spacing:{before:x.before||0,after:x.after||0},children:[tx(t,x)]});
