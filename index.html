@@ -40,7 +40,7 @@ const FONTS=['Arial','Calibri','Cambria','Times New Roman','Verdana','Tahoma','G
 const FMT0={font:'Arial',size:10,porFila:2,alto:9.5,subcarpeta:false};
 let DIR=null;
 const hasDir=typeof window.showDirectoryPicker==='function';
-const VERSION='1.5',FECHA_V='13/12/2026',AUTOR='Javier Peña Alcalde',VERDE='#8c3a4a';
+const VERSION='1.6',FECHA_V='13/12/2026',AUTOR='Javier Peña Alcalde',VERDE='#8c3a4a';
 const TITULO='REGISTRO DE DAÑOS Y PATOLOGÍAS';
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const DEF='Por defecto';
@@ -82,7 +82,7 @@ const esDH=e=>/divisi/i.test(e.tipoInf||'');
 const target=t=>t==='k'?FI():t==='s'?S.studio:t==='t'?S.studio.tec:t==='f'?S.fmt:t==='n'?INS():t==='h'?H():C();
 function getF(ref){if(ref.startsWith('f:'))return C().fichas.find(f=>f.id===ref.slice(2)).fotos;if(ref.startsWith('h:'))return C().huecos.find(h=>h.id===ref.slice(2)).fotos;const n=INS();return n[ref]=n[ref]||[]}
 const FT=()=>getF(curRef);
-function normE(e){e.diasExtra=e.diasExtra||[];e.docs=e.docs||[];e.fichas=e.fichas||[];e.fichas.forEach(f=>{f.fotos=f.fotos||[]});e.logos=e.logos||[];e.fachadas=e.fachadas||[];e.huecos=e.huecos||[];e.huecos.forEach(h=>{h.fotos=h.fotos||[]})}
+function normE(e){e.diasExtra=e.diasExtra||[];e.docs=e.docs||[];e.fichas=e.fichas||[];e.fichas.forEach(f=>{f.fotos=f.fotos||[]});e.logos=e.logos||[];e.fachadas=e.fachadas||[];e.huecos=e.huecos||[];e.huecos.forEach(h=>{h.fotos=h.fotos||[]});e.bandeja=e.bandeja||[]}
 const nrm=t=>String(t||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const tiposAll=()=>[...L.familia,...S.tipos.filter(t=>!L.familia.some(x=>nrm(x)===nrm(t)))];
 function canonTipo(el){let v=el.value.trim().replace(/\s+/g,' ');if(!v)return;const m=tiposAll().find(x=>nrm(x)===nrm(v));if(m)v=m;else{v=v.charAt(0).toUpperCase()+v.slice(1);S.tipos.push(v)}el.value=v;FI().tipologia=v;save()}
@@ -183,7 +183,8 @@ function vCEE(){const e=C();
 function phUI(ref,label){const fs=getF(ref);const q="'"+ref+"'";
   return `<div style="margin-top:6px"><b>${label}</b> (${fs.length})<div>
   <label style="display:inline-block;background:${VERDE};color:#fff;padding:10px 13px;border-radius:8px;margin-top:6px">📷 Hacer foto<input type="file" accept="image/*" capture="environment" hidden onchange="addFotosRef(${q},this)"></label>
-  <label style="display:inline-block;background:#e3e8ef;color:${VERDE};padding:10px 13px;border-radius:8px;margin-top:6px">🖼 Galería<input type="file" accept="image/*" multiple hidden onchange="addFotosRef(${q},this)"></label></div>
+  <label style="display:inline-block;background:#e3e8ef;color:${VERDE};padding:10px 13px;border-radius:8px;margin-top:6px">🖼 Galería<input type="file" accept="image/*" multiple hidden onchange="addFotosRef(${q},this)"></label>
+  <button style="margin-top:6px" onclick="abrirRafaga(${q})">📸 Ráfaga</button>${(C().bandeja||[]).length?`<button class="sec" style="margin-top:6px" onclick="abrirBandeja(${q})">📥 Bandeja (${C().bandeja.length})</button>`:''}</div>
   ${fs.map((f,i)=>`<div class="ph"><img src="${f.data}"><div class="f"><input type="text" id="pie_${ref}_${i}" placeholder="Pie de foto" value="${esc(f.pie)}" oninput="getF(${q})[${i}].pie=this.value;save()"><button class="sec" onclick="dictar('pie_${ref}_${i}')">🎤 Dictar pie</button>
   <button onclick="editF(${q},${i})">✏ Marcar</button>${f.orig?`<button class="sec" onclick="restF(${q},${i})">↺ Original</button>`:''}<button class="sec" onclick="moveFotoRef(${q},${i},-1)">↑</button><button class="sec" onclick="moveFotoRef(${q},${i},1)">↓</button><button class="red" onclick="delFotoRef(${q},${i})">✕</button></div></div>`).join('')}</div>`}
 const kvDel=async k=>{const db=await dbp;return new Promise(r=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').delete(k);t.oncomplete=()=>r()})};
@@ -196,21 +197,56 @@ function nombreOrig(f,loc){const d=new Date(f.lastModified||Date.now()),p=n=>Str
 async function dirFotos(exp){let d=DIR;const n=String(exp||'').trim().replace(/[\\/:*?"<>|]+/g,'_');if(S.fmt.subcarpeta&&n){d=await DIR.getDirectoryHandle(n,{create:true});return d.getDirectoryHandle('Fotos',{create:true})}return DIR.getDirectoryHandle('Fotos'+(n?'_'+n:''),{create:true})}
 async function escribirOrig(blob,name,exp){const d=await dirFotos(exp);let nm=name,i=1;const m=name.match(/^(.*)(\.\w+)$/);while(true){try{await d.getFileHandle(nm);nm=(m?m[1]:name)+'_'+(++i)+(m?m[2]:'')}catch(_){break}}
   const fh=await d.getFileHandle(nm,{create:true});const w=await fh.createWritable();await w.write(blob);await w.close();return nm}
-async function guardarOriginales(files,e,loc){
+async function guardarOriginales(files,e,loc,quiet){
   if(S.fmt.guardarOrig===false||!files.length)return;
   if(!DIR){if(!avisoSinDir){avisoSinDir=true;toast('Sin carpeta de guardado: no se guardan los originales')}return}
-  toast('Guardando originales…');
+  if(!quiet)toast('Guardando originales…');
   const ok=await permisoDir();let n=0,p=0;
   for(const f of files){const name=nombreOrig(f,loc);
     try{if(!ok)throw 0;await escribirOrig(f,name,e.nombre);n++}
     catch(_){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);try{await kvSet('pf:'+id,{blob:f,name,exp:e.nombre});setPend([...pendIds(),id]);p++}catch(__){}}}
   if(p)toast(p+' original'+(p>1?'es':'')+' pendiente'+(p>1?'s':'')+': toca «Guardar ahora»');
-  else if(n)toast('✔ '+n+' original'+(n>1?'es':'')+' guardado'+(n>1?'s':'')+' en la carpeta')}
+  else if(n&&!quiet)toast('✔ '+n+' original'+(n>1?'es':'')+' guardado'+(n>1?'s':'')+' en la carpeta')}
 async function volcarPendientes(){const ids=pendIds();if(!ids.length)return 0;if(!await permisoDir())return -1;let n=0;const rest=[];
   for(const id of ids){try{const o=await kvGet('pf:'+id);if(o){await escribirOrig(o.blob,o.name,o.exp);n++}await kvDel('pf:'+id)}catch(_){rest.push(id)}}
   setPend(rest);return n}
 async function btnPend(){const n=await volcarPendientes();if(n<0)alert('No se pudo obtener permiso para escribir en la carpeta.');else toast('✔ '+n+' original'+(n!==1?'es':'')+' guardado'+(n!==1?'s':'')+' en la carpeta');render()}
 function avisoPend(){const n=pendIds().length;return n?`<div class="card" style="border-left:5px solid #b3261e"><b>${n} foto${n>1?'s':''} original${n>1?'es':''} pendiente${n>1?'s':''} de guardar</b><p class="mut">Se guardarán en la carpeta del informe en cuanto concedas permiso.</p><button onclick="btnPend()">Guardar ahora</button></div>`:''}
+async function abrirRafaga(ref){
+  if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){alert('Este navegador no permite usar la cámara dentro de la app. Usa Hacer foto o Galería.');return}
+  const e=C();let loc='';if(ref.startsWith('f:')){const ff=e.fichas.find(x=>x.id===ref.slice(2));loc=ff&&ff.localizacion||''}
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:4096},height:{ideal:3072}},audio:false})}
+  catch(er){alert('No se pudo abrir la cámara: '+(er.message||er));return}
+  const track=stream.getVideoTracks()[0];let ic=null;try{ic=new ImageCapture(track)}catch(_){}
+  const ov=document.createElement('div');ov.className='ann';ov.id='raf';
+  ov.innerHTML=`<video id="rafv" autoplay playsinline muted style="flex:1;min-height:0;width:100%;object-fit:contain;background:#000"></video><div class="tb" style="justify-content:space-between;padding:10px 14px"><span id="rafn" style="color:#fff;font-size:16px">0 fotos</span><button id="rafb" style="width:72px;height:72px;border-radius:50%;background:#fff;border:6px solid ${VERDE};padding:0"></button><button class="sec" id="rafx">Terminar</button></div>`;
+  document.body.appendChild(ov);const v=ov.querySelector('#rafv');v.srcObject=stream;
+  let n=0,busy=false;const nuevas=[];
+  ov.querySelector('#rafx').onclick=()=>{if(busy)return;stream.getTracks().forEach(t=>t.stop());ov.remove();if(nuevas.length)abrirBandeja(ref,nuevas);else render()};
+  ov.querySelector('#rafb').onclick=async()=>{if(busy)return;busy=true;const b=ov.querySelector('#rafb');b.style.opacity='.4';
+    try{let blob=null;if(ic){try{blob=await ic.takePhoto()}catch(_){}}
+      if(!blob){const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.95))}
+      const f=new File([blob],'foto.jpg',{type:blob.type||'image/jpeg',lastModified:Date.now()});
+      await guardarOriginales([f],e,loc,true);
+      const r=await reduce(f,1600,'image/jpeg');const it={id:uid(),...r,pie:''};e.bandeja.push(it);nuevas.push(it.id);save();n++;
+      ov.querySelector('#rafn').textContent=n+(n===1?' foto':' fotos')}
+    catch(er){alert('Error al hacer la foto: '+(er.message||er))}
+    b.style.opacity='1';busy=false}}
+let TRAYREF=null;
+function abrirBandeja(ref,sel){
+  const e=C();TRAYREF=ref;const nuevas=new Set(sel||[]);const old=document.getElementById('tray');if(old)old.remove();
+  const ov=document.createElement('div');ov.id='tray';ov.className='ann';ov.style.cssText='background:#f2f4f7;display:block;overflow:auto;padding:12px 12px 90px';
+  ov.innerHTML=`<h3>Bandeja de fotos (${e.bandeja.length})</h3><p class="mut">Marca las fotos que quieras añadir a esta ficha. Los originales ya están guardados en la carpeta. Las que no uses quedan en la bandeja para otras fichas.</p>${e.bandeja.map(b=>`<label class="ph" style="display:flex;align-items:center"><input type="checkbox" data-id="${b.id}" style="width:28px;height:28px;flex:0 0 auto" ${nuevas.has(b.id)?'checked':''}><img src="${b.data}" style="width:130px"></label>`).join('')||'<p>La bandeja está vacía.</p>'}<div style="position:fixed;left:0;right:0;bottom:0;background:#fff;padding:10px;box-shadow:0 -2px 6px #0003"><button onclick="bandejaAdd()">Añadir marcadas a la ficha</button><button class="sec" onclick="bandejaQuitar()">Quitar marcadas</button><button class="sec" onclick="cerrarBandeja()">Cerrar</button></div>`;
+  document.body.appendChild(ov)}
+const bandejaSel=()=>[...document.querySelectorAll('#tray input[type=checkbox]:checked')].map(x=>x.dataset.id);
+function cerrarBandeja(){const t=document.getElementById('tray');if(t)t.remove();render()}
+function bandejaAdd(){const e=C(),ids=bandejaSel();if(!ids.length){toast('Marca alguna foto');return}const dest=getF(TRAYREF);
+  ids.forEach(id=>{const i=e.bandeja.findIndex(x=>x.id===id);if(i>=0){const r={...e.bandeja[i]};delete r.id;r.pie='';dest.push(r);e.bandeja.splice(i,1)}});
+  save();cerrarBandeja();toast('✔ '+ids.length+' foto'+(ids.length>1?'s':'')+' añadida'+(ids.length>1?'s':'')+' a la ficha')}
+function bandejaQuitar(){const e=C(),ids=bandejaSel();if(!ids.length){toast('Marca alguna foto');return}
+  if(!confirm('¿Quitar '+ids.length+' foto(s) de la bandeja? Los originales siguen en la carpeta.'))return;
+  e.bandeja=e.bandeja.filter(x=>!ids.includes(x.id));save();abrirBandeja(TRAYREF)}
 async function addFotosRef(ref,inp){try{const fl=[...inp.files];let loc='';if(ref.startsWith('f:')){const ff=C().fichas.find(x=>x.id===ref.slice(2));loc=ff&&ff.localizacion||''}await guardarOriginales(fl,C(),loc);for(const f of fl){const r=await reduce(f,1600,'image/jpeg');getF(ref).push({...r,pie:''})}}catch(e){alert('Error con la foto: '+e.message)}inp.value='';save();render()}
 function delFotoRef(ref,i){getF(ref).splice(i,1);save();render()}
 function moveFotoRef(ref,i,d){const f=getF(ref),j=i+d;if(j<0||j>=f.length)return;[f[i],f[j]]=[f[j],f[i]];save();render()}
