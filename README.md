@@ -9,7 +9,8 @@ PWA para registrar in situ daños, patologías e incidencias en edificios, con f
 - Registra cada daño en una **ficha**: localización, tipología, descripción, valoración inicial y fotos.
 - Permite marcar las fotos (mano alzada, flecha, círculo, recuadro) y hacer ráfagas de fotos.
 - Genera un Word con los datos generales y las fichas, con sus fotografías.
-- Funciona sin conexión una vez instalada. Solo la generación del Word necesita internet, para cargar la librería.
+- Muestra una vista previa en pantalla del documento antes de generar el Word.
+- Funciona sin conexión una vez instalada. Solo la generación del Word y la vista previa necesitan internet, para cargar las librerías.
 - Sincroniza con una carpeta (OneDrive) para trabajar entre móvil y ordenador.
 
 ## Cómo funciona
@@ -33,6 +34,9 @@ Cada daño es una **ficha**, con estos campos:
 - **Fotos** de la ficha.
 
 Los días de visita del informe se rellenan solos con las fechas de las fichas.
+
+### Vista previa
+El botón **Vista previa** genera el Word y lo muestra en pantalla, a ancho completo y con zoom, sin guardar ni descargar nada. Desde la vista previa se puede cerrar o generar el Word. Es una representación aproximada: el aspecto exacto es el del archivo .docx abierto en Word.
 
 ### Carga ligera
 La lista de informes es solo un índice. Los datos completos de cada informe se cargan al abrirlo y se guardan por separado. Así la app arranca rápido aunque haya muchas fichas con fotos.
@@ -68,3 +72,10 @@ En Chrome, abre la dirección y pulsa **Instalar** en la barra de direcciones (o
 | `manifest.json` | Datos de instalación e iconos |
 | `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` | Iconos |
 | `guia.pdf` | Guía de uso (botón ? de la app) |
+
+## Historial de versiones
+### v2.1
+- Vista previa en pantalla del documento antes de generar el Word (botones «Vista previa» junto a «Generar Word»).
+
+### v2.0 y anteriores
+- Sin documentar.
