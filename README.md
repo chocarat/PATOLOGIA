@@ -38,7 +38,7 @@ Cada daño es una **ficha**, con estos campos:
 Los días de visita del informe se rellenan solos con las fechas de las fichas.
 
 ### Vista previa
-El botón **Vista previa** genera el Word y lo muestra en pantalla, a ancho completo y con zoom, sin guardar ni descargar nada. Desde la vista previa se puede cerrar o generar el Word. Es una representación aproximada: el aspecto exacto es el del archivo .docx abierto en Word.
+El botón **Vista previa** genera el Word y lo muestra en pantalla, a ancho completo y con zoom, sin guardar ni descargar nada. Está en Inicio, en Datos generales, en la lista de fichas y en la propia ficha (barra inferior, junto a «Hecho»); en todos los casos muestra el informe completo. Antes de generarla se guardan los cambios pendientes, así que refleja lo último escrito. Desde la vista previa se puede cerrar o generar el Word. Es una representación aproximada: el aspecto exacto es el del archivo .docx abierto en Word.
 
 ### Carga ligera
 La lista de informes es solo un índice. Los datos completos de cada informe se cargan al abrirlo y se guardan por separado. Así la app arranca rápido aunque haya muchas fichas con fotos.
@@ -76,6 +76,11 @@ En Chrome, abre la dirección y pulsa **Instalar** en la barra de direcciones (o
 | `guia.pdf` | Guía de uso (botón ? de la app) |
 
 ## Historial de versiones
+### v2.2
+- Aviso de uso en «Acerca de».
+- Botón «Vista previa» también en la ficha, junto a «Hecho».
+- La vista previa guarda antes los cambios pendientes, para reflejar lo último escrito.
+
 ### v2.1
 - Vista previa en pantalla del documento antes de generar el Word (botones «Vista previa» junto a «Generar Word»).
 
