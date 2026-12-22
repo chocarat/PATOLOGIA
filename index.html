@@ -134,7 +134,8 @@ async function sincronizar(silent){
 async function xBorrar(id){if(!xOn())return;try{if(!await xPerm())return;const d=await xDir();await d.removeEntry('pat-'+id+'.json')}catch(_){}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(XT);xWriteCur();persist()}else sincronizar(true)});
 function abrirGuia(){window.open('guia.pdf','_blank')}
-function go(name,id,hid){
+let DOCO=false;
+function go(name,id,hid){DOCO=false;
   if(id&&name!=='home'){const e=S.cees.find(x=>x.id===id);if(e&&e.stub){cargar(id).then(ok=>{if(ok){view={name,id,hid};render();scrollTo(0,0)}});return}}
   view={name,id,hid};render();scrollTo(0,0);if(name==='home')descargar()}
 function render(){
@@ -219,7 +220,7 @@ function vCEE(){const e=C();
   </div>
   <div class="card"><h3>Objeto de la inspección</h3><textarea id="objeto" style="min-height:110px" data-t="o" data-k="objeto" placeholder="Motivo, encargo, antecedentes…">${esc(e.objeto)}</textarea><button class="sec" onclick="dictar('objeto')">🎤 Dictar</button></div>
   <div class="card"><h3>Días de visita</h3><p class="mut">Se rellenan automáticamente con la fecha de las fichas.</p>${diasUI()}</div>
-  <div class="card"><h3>Documentación</h3><p class="mut">Marca si el documento está solicitado y/o aportado. Aparece en la hoja resumen del Word.</p>${docsUI()}</div>
+  <details class="card" ${DOCO?'open':''} ontoggle="DOCO=this.open"><summary style="font-weight:600;font-size:18px;padding:4px 0;cursor:pointer">Documentación <span class="mut">(${e.docs.length?e.docs.length+' · '+e.docs.filter(x=>x.apo).length+' aportados':'vacía'})</span></summary><p class="mut">Marca si el documento está solicitado y/o aportado. Aparece en la hoja resumen del Word.</p>${docsUI()}</details>
   <div class="card"><h3>Plano de situación</h3>${planoUI()}</div>
   <div class="card"><h3>Fotografías</h3>${fachadasUI()}</div>
   <div class="card"><h3>Portada del Word</h3><label class="chk" style="border:0"><input type="checkbox" data-t="o" data-k="portada" ${e.portada!==false?'checked':''}>Incluir portada</label><label>Imagen de la portada</label><select data-t="o" data-k="portadaImg"><option value="">Automática (1.ª foto de fachada; si no hay, el plano)</option><option value="fachada" ${e.portadaImg==='fachada'?'selected':''}>Primera fotografía</option><option value="plano" ${e.portadaImg==='plano'?'selected':''}>Plano de situación</option><option value="no" ${e.portadaImg==='no'?'selected':''}>Sin imagen</option></select></div>
